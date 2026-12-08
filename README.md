@@ -1,58 +1,114 @@
-# iOS Update Monitor for macOS
+# Titanium X — Firmware & Research Update
 
-App SwiftUI per seguire le release Apple, cercare firmware IPSW/OTA, scaricarli dai CDN Apple e consultare alcune diagnostiche USB dell'iPhone.
+This release introduces major improvements to Apple firmware management, iOS device diagnostics, and advanced research tools, laying the foundation for future iOS modding, tweaking, and customization capabilities.
 
-## Funzioni
+## What's New
 
-- Dashboard e ricerca di release Apple, con cache locale resistente a feed vuoti o temporaneamente non disponibili.
-- Catalogo IPSW completo da IPSW.me API v4 e controllo disponibilità Apple GDMF. Il catalogo è ordinato per data/versione; la firma è un dato osservato dal provider terzo, non un'attestazione Apple. OTA resta su IPSW.info perché IPSW.me v4 non li espone.
-- Cache condizionale del catalogo Apple GDMF tramite ETag/Last-Modified quando forniti; se la rete fallisce, i dati salvati sono marcati come potenzialmente obsoleti.
-- Ricerca dei modelli per nome o identificatore, download sequenziali con coda persistente, pausa/ripresa tramite resume data URLSession quando disponibile, avanzamento limitato a quattro aggiornamenti UI al secondo e controlli di dimensione/SHA-256 quando i metadati li forniscono.
-- Refresh automatico ogni ora mentre la sezione Firmware è aperta.
-- Diagnostica USB tramite libimobiledevice: modello, versione iOS, build, carica, cicli, salute stimata e spazio usato/libero quando iOS espone quei dati.
-- One-click Device Audit in sola lettura con report JSON; UDID oscurato per impostazione predefinita. Il firmware analyzer mostra un indice euristico con verifiche superate, fallite e sconosciute.
-- Installazione via Apple Configurator `cfgutil` di IPSW riportati come firmati: scegli il dispositivo compatibile e avvia Update o Restore con doppia conferma.
-- Interfaccia rinnovata con tema Sistema/Chiaro/Scuro, superfici Liquid Glass attivabili su macOS 26 o successivo, materiali nativi di fallback, animazioni che rispettano Riduci movimento e icona inclusa nel bundle.
+### Firmware Center
+- Comprehensive IPSW and OTA firmware catalog.
+- Apple GDMF and IPSW.me API v4 integration.
+- Direct firmware downloads from Apple CDN servers.
+- Concurrent downloads with persistent download queue.
+- Download pause and resume support.
+- SHA-256 integrity verification when available.
+- Automatic firmware catalog refresh.
+- Firmware manifest analysis and comparison across different builds.
 
-## Requisiti
+### Research & Modding Tools
+- BuildManifest.plist and Restore.plist analysis.
+- File Inspector with hexadecimal preview.
+- JSON and Plist configuration comparison.
+- Local configuration research tools.
+- Firmware compatibility analysis.
+- Foundation for future iOS tweaking and customization capabilities.
 
-- macOS 14 o successivo.
-- Xcode 16 o successivo per compilare.
-- La diagnostica USB richiede libimobiledevice e l'autorizzazione del Mac sul dispositivo. Installa il tool con `brew install libimobiledevice`.
-- Il flash richiede Apple Configurator e i relativi Automation Tools (`Configurator > Install Automation Tools`).
+### Advanced Device Diagnostics
+- USB diagnostics powered by libimobiledevice.
+- Detailed hardware and software information.
+- Battery health and charging cycle analysis.
+- Device storage information.
+- Baseband and hardware identification.
+- One-click Device Audit.
+- Diagnostic report export in JSON format.
 
-## Creare il bundle .app
+### Flash & Recovery Center
+- Firmware installation through Apple Configurator.
+- Update and Restore operations.
+- Recovery Mode and DFU Mode tools.
+- Device compatibility checks.
+- Firmware signing status checks through third-party providers.
+- Additional safety confirmations for destructive operations.
 
-Compila prima lo scheme `iOSUpdateMonitor` in Xcode. Poi esegui dalla cartella del progetto:
+### User Interface
+- Modern SwiftUI interface.
+- Native Liquid Glass support on macOS 26 and later.
+- Light, Dark, and System appearance modes.
+- Adaptive animations.
+- Native fallback materials for older macOS versions.
+- Redesigned application icon.
 
-```bash
-./Tools/build-app.sh
-```
+### Performance & Reliability
+- Persistent firmware download queue.
+- Improved firmware catalog caching.
+- Reduced unnecessary download progress updates.
+- Improved handling of unavailable network services.
+- Conditional Apple GDMF catalog requests.
+- Local cache fallback when remote services are unavailable.
 
-Lo script prende l’eseguibile Debug compilato da Xcode e lo mette in un bundle macOS standard in `dist/iOSUpdateMonitor.app`; non usa il binario SwiftPM, che in questo ambiente termina all’avvio. Il bundle è firmato ad hoc per uso locale e non è firmato Developer ID né notarizzato per la distribuzione. Per una distribuzione esterna servono firma Developer ID e notarizzazione.
+## System Requirements
 
-Per avviare e verificare il prodotto direttamente da Xcode, apri `Package.swift` e premi Run.
+- macOS 14 or later.
+- libimobiledevice for USB diagnostics.
+- libirecovery for Recovery and DFU operations.
+- Apple Configurator and Automation Tools for firmware installation.
+- Xcode 16 or later when building from source.
 
-## Firmware e ripristino
+## Known Issues & Limitations
 
-IPSW.me API v4 fornisce i record IPSW, con URL diretti ai CDN Apple. IPSW.info API v1 è mantenuta solo per i pacchetti OTA, non presenti nella risposta v4 verificata. I payload vengono scaricati soltanto quando richiesti e i file restano locali. Il refresh periodico aggiorna i risultati mentre Firmware Center è aperto.
+Titanium X is currently under active development. This release may contain bugs, stability issues, and compatibility limitations, particularly when used with iOS beta firmware.
 
-Lo stato di firma proviene da un servizio terzo e può essere in ritardo rispetto ad Apple. Controlla la firma prima di un ripristino. La vista Apple GDMF mostra l'ultima versione iOS pubblicata nel catalogo ufficiale; GDMF non fornisce da solo tutti gli URL IPSW.
+Advanced tweaking, MobileGestalt modification, SpringBoard customization, and protected iOS filesystem access are not currently implemented.
 
-La coda download viene salvata in Application Support. Un download attivo trovato al successivo avvio viene rimesso in coda dall'inizio; i dati resume forniti da URLSession sono conservati per i download messi in pausa esplicitamente. La ripresa dipende dal supporto del server e da URLSession: se i dati non sono disponibili o non sono più validi, l'app segnala il riavvio dall'inizio. Questa build non supporta download paralleli, segmentazione HTTP Range, priorità, pianificazione, retry configurabili o limite di banda.
+Recovery and DFU restore operations have not been fully validated on physical devices.
 
-Il flash viene eseguito da Apple Configurator tramite `cfgutil`, non da un protocollo proprietario dell'app. L'app limita il comando al dispositivo collegato compatibile selezionato e a un IPSW scaricato, con firma riportata attiva. Apple Configurator verifica nuovamente file e firma durante l'operazione. Restore cancella i dati; Update tenta di conservarli, ma recovery o alcuni pacchetti possono comunque cancellarli. Fai un backup e non scollegare il telefono durante l'installazione. La disponibilità di salute batteria e spazio dipende dalle informazioni che iOS espone via USB.
+Firmware signing information is provided by third-party services and may not immediately reflect Apple's current signing status.
 
-## Dimensioni
+The application is currently ad-hoc signed and has not been notarized by Apple.
 
-L'app resta piccola. I firmware possono occupare molti gigabyte e vengono scaricati su richiesta nella cartella scelta; aggiungere dati vuoti per raggiungere 200 MB renderebbe il bundle più grande senza migliorare le funzioni.
+Always create a complete backup before performing firmware updates or restore operations.
 
-## Sorgenti
+## Upcoming Features
 
-- [Apple Developer Releases RSS](https://developer.apple.com/news/releases/rss/)
-- [Apple GDMF](https://gdmf.apple.com/v2/pmv)
-- [API IPSW.me v4 dispositivi](https://api.ipsw.me/v4/devices)
-- [API IPSW.me v4 firmware per dispositivo](https://api.ipsw.me/v4/device/iPhone17,2?type=ipsw)
-- [Documentazione API OTA IPSW.info](https://ipsw.info/api/docs)
-- [Guida Apple Configurator: aggiornare o ripristinare dispositivi](https://support.apple.com/guide/apple-configurator-mac/cad789a3f0bd/mac)
-- [libimobiledevice](https://libimobiledevice.org/)
+The following modules are planned for future releases:
+
+- Advanced Tweak Engine.
+- MobileGestalt Studio.
+- iOS Customization Center.
+- Tweak Package Manager.
+- Advanced iOS File Explorer.
+- iOS Optimization Lab.
+- Developer & Modder Toolkit.
+- Experimental Research Lab.
+- Advanced Firmware Comparison.
+- Tweak Compatibility Database.
+- Backup and Rollback Manager.
+
+Availability will depend on iOS security restrictions and verified technical compatibility.
+
+## Feedback & Bug Reports
+
+If you encounter bugs, crashes, unexpected behavior, or compatibility issues, please open an issue on GitHub.
+
+Include your macOS version, iOS version, device model, and relevant diagnostic logs whenever possible.
+
+Community feedback is essential to improving Titanium X.
+
+---
+
+**Titanium X — Beyond Firmware Management.**
+
+Built for enthusiasts, developers, technicians, modders, and iOS researchers.
+
+Designed for macOS. Engineered for the Apple ecosystem.
+
+*Titanium X is an independent project and is not affiliated with, endorsed by, or sponsored by Apple Inc.*
